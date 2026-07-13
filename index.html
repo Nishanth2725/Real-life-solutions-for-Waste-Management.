@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EcoTrack - Real-Time Smart Waste Management</title>
+  <meta name="description" content="EcoTrack transforms waste management with AI, IoT, GPS route optimization, and real-time monitoring for clean smart cities.">
+  
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              green: '#10b981',
+              blue: '#06b6d4',
+              indigo: '#3b82f6',
+              dark: '#0f172a',
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-500">
+
+  <!-- Background Decorative Orbs -->
+  <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none z-0">
+    <div class="absolute -top-[10%] -left-[10%] w-[50%] h-[50%] rounded-full bg-emerald-400/10 dark:bg-emerald-500/5 blur-[120px] animate-pulse-soft"></div>
+    <div class="absolute top-[30%] -right-[10%] w-[60%] h-[60%] rounded-full bg-cyan-400/10 dark:bg-cyan-500/5 blur-[150px] animate-float-delayed"></div>
+    <div class="absolute -bottom-[10%] left-[20%] w-[50%] h-[50%] rounded-full bg-blue-400/10 dark:bg-blue-500/5 blur-[130px] animate-float"></div>
+  </div>
+
+  <!-- Navigation Bar -->
+  <nav class="sticky top-0 z-50 w-full border-b border-slate-200/50 dark:border-slate-800/50 bg-white/70 dark:bg-slate-950/70 backdrop-blur-md transition-all duration-300">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-20">
+        <!-- Logo -->
+        <a href="#home" class="flex items-center gap-2 group">
+          <div class="p-2 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500 shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+            <i data-lucide="recycle" class="w-6 h-6 text-white animate-spin-slow"></i>
+          </div>
+          <span class="font-display font-extrabold text-2xl tracking-tight bg-gradient-to-r from-emerald-600 to-cyan-600 dark:from-emerald-400 dark:to-cyan-400 bg-clip-text text-transparent">EcoTrack</span>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <div class="hidden md:flex items-center gap-8">
+          <a href="#features" class="font-medium text-slate-600 hover:text-emerald-500 dark:text-slate-300 dark:hover:text-emerald-400 transition-colors">Features</a>
+          <a href="#how-it-works" class="font-medium text-slate-600 hover:text-emerald-500 dark:text-slate-300 dark:hover:text-emerald-400 transition-colors">How It Works</a>
+          <a href="#dashboard-section" class="font-medium text-slate-600 hover:text-emerald-500 dark:text-slate-300 dark:hover:text-emerald-400 transition-colors">Live Portal</a>
+          <a href="#solutions" class="font-medium text-slate-600 hover:text-emerald-500 dark:text-slate-300 dark:hover:text-emerald-400 transition-colors">Solutions</a>
+          <a href="#analytics" class="font-medium text-slate-600 hover:text-emerald-500 dark:text-slate-300 dark:hover:text-emerald-400 transition-colors">Analytics</a>
+          <a href="#pricing" class="font-medium text-slate-600 hover:text-emerald-500 dark:text-slate-300 dark:hover:text-emerald-400 transition-colors">Pricing</a>
+        </div>
+
+        <!-- CTA and Theme Toggle -->
+        <div class="hidden md:flex items-center gap-4">
+          <!-- Theme Toggle -->
+          <button id="theme-toggle" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 transition-all" aria-label="Toggle Dark Mode">
+            <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+            <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+          </button>
+          
+          <a href="#dashboard-section" onclick="switchDashboardTab('dashboard')" class="px-5 py-2.5 rounded-xl font-semibold text-white bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 shadow-md shadow-cyan-500/20 hover:shadow-cyan-500/30 transition-all hover:-translate-y-0.5">
+            Launch Portal
+          </a>
+        </div>
+
+        <!-- Mobile Menu Button -->
+        <div class="flex md:hidden items-center gap-2">
+          <button id="mobile-theme-toggle" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 transition-all">
+            <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+            <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+          </button>
+          <button id="mobile-menu-btn" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 transition-all">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-lg px-4 py-6 space-y-4">
+      <a href="#features" class="block font-medium text-lg text-slate-700 dark:text-slate-300 hover:text-emerald-500">Features</a>
+      <a href="#how-it-works" class="block font-medium text-lg text-slate-700 dark:text-slate-300 hover:text-emerald-500">How It Works</a>
+      <a href="#dashboard-section" class="block font-medium text-lg text-slate-700 dark:text-slate-300 hover:text-emerald-500">Live Portal</a>
+      <a href="#solutions" class="block font-medium text-lg text-slate-700 dark:text-slate-300 hover:text-emerald-500">Solutions</a>
+      <a href="#analytics" class="block font-medium text-lg text-slate-700 dark:text-slate-300 hover:text-emerald-500">Analytics</a>
+      <a href="#pricing" class="block font-medium text-lg text-slate-700 dark:text-slate-300 hover:text-emerald-500">Pricing</a>
+      <a href="#dashboard-section" onclick="switchDashboardTab('dashboard')" class="block text-center px-5 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-emerald-500 to-cyan-500">
+        Launch Portal
+      </a>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section id="home" class="relative pt-12 pb-24 md:pt-20 md:pb-32 overflow-hidden z-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <!-- Text Column -->
+        <div class="lg:col-span-7 text-center lg:text-left space-y-8">
+          <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-emerald-100/80 dark:bg-emerald-950/45 border border-emerald-200 dark:border-emerald-900/50 text-emerald-700 dark:text-emerald-400 font-semibold text-sm tracking-wide uppercase">
+            <span class="flex h-2.5 w-2.5 relative">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+            </span>
+            Next-Gen Smart Cities
+          </div>
+          
+          <h1 class="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl leading-[1.1] tracking-tight">
+            Transforming Waste Management with <span class="gradient-text-green-blue">AI & Real-Time IoT</span>
+          </h1>
+          
+          <p class="text-lg sm:text-xl text-slate-600 dark:text-slate-400 font-medium max-w-2xl mx-auto lg:mx-0">
+            Track waste collection, optimize routes using advanced AI, reduce operational costs by 40%, and build cleaner, highly sustainable smart cities.
+          </p>
+          
+          <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+            <a href="#dashboard-section" class="w-full sm:w-auto px-8 py-4 rounded-2xl font-bold text-lg text-white bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/35 hover:-translate-y-0.5 transition-all text-center">
+              Get Started
+            </a>
+            <a href="#contact" class="w-full sm:w-auto px-8 py-4 rounded-2xl font-bold text-lg text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 hover:-translate-y-0.5 transition-all text-center">
+              Request Demo
+            </a>
+          </div>
+
+          <!-- Counter Grid -->
+          <div class="grid grid-cols-3 gap-4 sm:gap-8 pt-8 max-w-lg mx-auto lg:mx-0 border-t border-slate-200 dark:border-slate-900">
+            <div>
+              <div class="font-display font-extrabold text-3xl sm:text-4xl text-emerald-500 dark:text-emerald-400"><span class="counter" data-target="98">0</span>%</div>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-semibold mt-1">Uptime Reliability</p>
+            </div>
+            <div>
+              <div class="font-display font-extrabold text-3xl sm:text-4xl text-cyan-500 dark:text-cyan-400"><span class="counter" data-target="40">0</span>%</div>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-semibold mt-1">Cost Savings</p>
+            </div>
+            <div>
+              <div class="font-display font-extrabold text-3xl sm:text-4xl text-blue-500 dark:text-blue-400"><span class="counter" data-target="15">0</span>K+</div>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-semibold mt-1">IoT Bins Deployed</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vector/Canvas Smart City Graphic -->
+        <div class="lg:col-span-5 relative mt-8 lg:mt-0 flex justify-center">
+          <div class="relative w-full max-w-[420px] aspect-square rounded-3xl bg-gradient-to-tr from-emerald-500/10 to-cyan-500/10 dark:from-emerald-500/5 dark:to-cyan-500/5 border border-slate-200/50 dark:border-slate-800/50 p-8 flex items-center justify-center overflow-hidden glow-green animate-float">
+            <!-- Simulated City background grid -->
+            <div class="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] dark:bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)]"></div>
+            
+            <!-- SVG Illustration of Smart Bins and Collection vehicle -->
+            <svg viewBox="0 0 200 200" class="w-4/5 h-4/5 z-10 text-emerald-500 dark:text-emerald-400" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Grid base -->
+              <path d="M20 150 L180 150 M40 170 L160 170" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.3"/>
+              
+              <!-- Smart City Towers -->
+              <rect x="30" y="50" width="20" height="100" rx="3" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="2"/>
+              <rect x="55" y="30" width="25" height="120" rx="3" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="2"/>
+              <rect x="145" y="60" width="25" height="90" rx="3" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="2"/>
+              
+              <!-- Signal Rings -->
+              <circle cx="67.5" cy="30" r="10" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" class="animate-spin-slow"/>
+              <circle cx="67.5" cy="30" r="20" stroke="currentColor" stroke-width="1" stroke-dasharray="4 4" class="animate-pulse"/>
+              
+              <!-- Waste Truck -->
+              <g transform="translate(85, 110)">
+                <rect x="0" y="10" width="40" height="25" rx="4" fill="url(#cyanGradient)" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="40" y="18" width="12" height="17" rx="2" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="10" cy="37" r="5" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+                <circle cx="35" cy="37" r="5" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
+                <!-- IoT Signal from Truck -->
+                <path d="M20 0 Q30 5 30 10" stroke="#06b6d4" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+              </g>
+              
+              <!-- Smart Bin -->
+              <g transform="translate(125, 115)">
+                <rect x="0" y="10" width="12" height="22" rx="2" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.5"/>
+                <!-- Fill indicator -->
+                <rect x="2" y="18" width="8" height="12" rx="1" fill="#10b981"/>
+                <!-- IoT Wifi icon -->
+                <path d="M2 4 A 8 8 0 0 1 10 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                <circle cx="6" cy="7" r="1.5" fill="currentColor"/>
+              </g>
+
+              <!-- Gradients definition -->
+              <defs>
+                <linearGradient id="cyanGradient" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#06b6d4"/>
+                  <stop offset="100%" stop-color="#3b82f6"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            
+            <!-- Animated overlay tags -->
+            <div class="absolute top-8 left-8 py-1.5 px-3 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-slate-200/50 dark:border-slate-800/50 text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 shadow-sm">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+              IoT Sensor: Active
+            </div>
+            <div class="absolute bottom-8 right-8 py-1.5 px-3 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-slate-200/50 dark:border-slate-800/50 text-xs font-bold text-cyan-600 dark:text-cyan-400 flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+              AI Route: Optimized
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section id="features" class="py-24 bg-slate-100/50 dark:bg-slate-900/40 relative z-10 border-y border-slate-200/40 dark:border-slate-800/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center space-y-4 max-w-3xl mx-auto mb-20">
+        <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight">
+          Cutting-Edge Solutions for <span class="gradient-text-green-blue">Modern Waste Demands</span>
+        </h2>
+        <p class="text-lg text-slate-600 dark:text-slate-400 font-medium">
+          EcoTrack combines state-of-the-art IoT, Machine Learning, and geospatial intelligence to deliver full-funnel efficiency.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <!-- Feature 1 -->
+        <div class="glass-card p-8 rounded-3xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <i data-lucide="gauge" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-display font-bold text-xl mb-3 text-slate-800 dark:text-slate-200">Fill-Level Monitoring</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+            Ultrasound IoT sensors monitor bin capacity in real time, alerting operators exactly when bins reach critical capacity.
+          </p>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="glass-card p-8 rounded-3xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-2xl bg-cyan-100 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <i data-lucide="map-pin" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-display font-bold text-xl mb-3 text-slate-800 dark:text-slate-200">Real-Time GPS Tracking</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+            Track waste collection vehicles instantly. Monitor vehicle telemetry, speed, idling times, and driver diagnostics.
+          </p>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="glass-card p-8 rounded-3xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <i data-lucide="route" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-display font-bold text-xl mb-3 text-slate-800 dark:text-slate-200">AI Route Optimization</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+            AI pathfinding calculates optimal routes based on live traffic, bin levels, truck capacity, and historical pickup patterns.
+          </p>
+        </div>
+
+        <!-- Feature 4 -->
+        <div class="glass-card p-8 rounded-3xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-display font-bold text-xl mb-3 text-slate-800 dark:text-slate-200">Waste Analytics</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+            Comprehensive dashboard outputs breakdown charts of generated volume, trends, and seasonal waste anomalies.
+          </p>
+        </div>
+
+        <!-- Feature 5 -->
+        <div class="glass-card p-8 rounded-3xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <i data-lucide="leaf" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-display font-bold text-xl mb-3 text-slate-800 dark:text-slate-200">Carbon Tracking</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+            Quantify CO₂ emission reductions resulting from optimized routes, less idling, and enhanced recycling targets.
+          </p>
+        </div>
+
+        <!-- Feature 6 -->
+        <div class="glass-card p-8 rounded-3xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-2xl bg-cyan-100 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <i data-lucide="sparkles" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-display font-bold text-xl mb-3 text-slate-800 dark:text-slate-200">Recycling Management</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+            Manage material streams, track contaminated bins, and incentivize sustainable habits among local communities.
+          </p>
+        </div>
+
+        <!-- Feature 7 -->
+        <div class="glass-card p-8 rounded-3xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-display font-bold text-xl mb-3 text-slate-800 dark:text-slate-200">Citizen Reporting Portal</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+            Allow citizens to report issues with image uploads, geotagging coordinates, and status progress updates.
+          </p>
+        </div>
+
+        <!-- Feature 8 -->
+        <div class="glass-card p-8 rounded-3xl relative overflow-hidden group">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+            <i data-lucide="brain" class="w-6 h-6"></i>
+          </div>
+          <h3 class="font-display font-bold text-xl mb-3 text-slate-800 dark:text-slate-200">Predictive Forecasting</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+            Machine Learning algorithms predict fill patterns, seasonal spikes, and optimize labor schedules proactively.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Real-Time Interactive Dashboard Section -->
+  <section id="dashboard-section" class="py-24 relative z-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <!-- Top Title and Section Navigation -->
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+        <div class="space-y-4 max-w-2xl">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cyan-100 dark:bg-cyan-950/50 text-cyan-700 dark:text-cyan-400 font-semibold text-xs tracking-wider uppercase">
+            Interactive Control Center
+          </div>
+          <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight">
+            EcoTrack <span class="gradient-text-green-blue">Live Portal</span>
+          </h2>
+          <p class="text-slate-600 dark:text-slate-400 font-medium">
+            Step into the control room. Access live IoT tracking, log citizen feedback, calculate your footprint, or switch roles to test full dashboard permissions.
+          </p>
+        </div>
+        
+        <!-- Tab Switches -->
+        <div class="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <button onclick="switchDashboardTab('dashboard')" id="tab-btn-dashboard" class="tab-active px-5 py-2.5 rounded-xl font-bold text-sm transition-all">
+            Live Dashboard
+          </button>
+          <button onclick="switchDashboardTab('calculator')" id="tab-btn-calculator" class="px-5 py-2.5 rounded-xl font-bold text-sm text-slate-600 dark:text-slate-400 hover:text-emerald-500 dark:hover:text-emerald-400 transition-all">
+            Carbon Calculator
+          </button>
+          <button onclick="switchDashboardTab('citizen-portal')" id="tab-btn-citizen-portal" class="px-5 py-2.5 rounded-xl font-bold text-sm text-slate-600 dark:text-slate-400 hover:text-emerald-500 dark:hover:text-emerald-400 transition-all">
+            Citizen Reporting
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Portal Container -->
+      <div class="dashboard-panel p-6 sm:p-8 border shadow-xl relative min-h-[600px]">
+        
+        <!-- Live Dashboard Tab -->
+        <div id="tab-content-dashboard" class="space-y-8">
+          <!-- Dashboard Control Header -->
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+            <!-- Role Toggle -->
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Access Level:</span>
+              <div class="flex p-1 rounded-xl bg-slate-200/60 dark:bg-slate-800/60 border border-slate-300/40 dark:border-slate-700/40">
+                <button onclick="setDashboardRole('citizen')" id="role-btn-citizen" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-700 dark:text-slate-300">
+                  Citizen
+                </button>
+                <button onclick="setDashboardRole('operator')" id="role-btn-operator" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-700 dark:text-slate-300">
+                  Operator
+                </button>
+                <button onclick="setDashboardRole('admin')" id="role-btn-admin" class="tab-active px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all">
+                  Admin
+                </button>
+              </div>
+            </div>
+
+            <!-- Weather, Alert Stats -->
+            <div class="flex items-center gap-6 text-sm">
+              <div class="flex items-center gap-2 text-slate-600 dark:text-slate-400">
+                <i data-lucide="cloud-sun" class="w-5 h-5 text-amber-500 animate-pulse"></i>
+                <span class="font-semibold">Smart City Temp: 24°C</span>
+              </div>
+              <div class="h-4 w-px bg-slate-200 dark:bg-slate-800"></div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                <span class="font-semibold text-emerald-600 dark:text-emerald-400">IoT Grid: Online</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Metrics Cards Grid -->
+          <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50">
+              <div class="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase">Daily Collected</div>
+              <div class="font-display font-extrabold text-xl mt-1 text-emerald-500" id="metric-collected">48.2 Tons</div>
+              <div class="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-0.5 font-semibold">
+                <i data-lucide="trending-up" class="w-3 h-3"></i> +12% vs last week
+              </div>
+            </div>
+            
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50">
+              <div class="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase">Fuel Savings</div>
+              <div class="font-display font-extrabold text-xl mt-1 text-cyan-500" id="metric-fuel">324 Liters</div>
+              <div class="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-0.5 font-semibold">
+                <i data-lucide="trending-up" class="w-3 h-3"></i> 26% route efficiency
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50">
+              <div class="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase">Recycling Rate</div>
+              <div class="font-display font-extrabold text-xl mt-1 text-blue-500" id="metric-recycling">64.5%</div>
+              <div class="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-0.5 font-semibold">
+                <i data-lucide="trending-up" class="w-3 h-3"></i> Target: 70%
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50">
+              <div class="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase">CO₂ Offset</div>
+              <div class="font-display font-extrabold text-xl mt-1 text-indigo-500" id="metric-co2">1.8 Tons</div>
+              <div class="text-[10px] text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-0.5 font-semibold">
+                <i data-lucide="leaf" class="w-3 h-3"></i> Saved today
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50">
+              <div class="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase">Active Trucks</div>
+              <div class="font-display font-extrabold text-xl mt-1 text-amber-500" id="metric-trucks">8 / 10</div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-0.5 font-semibold">
+                2 in maintenance
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50">
+              <div class="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase">Critical Alerts</div>
+              <div class="font-display font-extrabold text-xl mt-1 text-rose-500" id="metric-alerts">1 Bin</div>
+              <div class="text-[10px] text-rose-500 mt-1 flex items-center gap-0.5 font-semibold">
+                <i data-lucide="alert-circle" class="w-3 h-3"></i> Over 90% full
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Layout: Map, Smart Alerts, IoT sensors -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Map Container -->
+            <div class="lg:col-span-8 space-y-4">
+              <div class="flex items-center justify-between">
+                <h4 class="font-display font-bold text-lg text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                  <i data-lucide="map" class="w-5 h-5 text-emerald-500"></i> Smart Collection Map
+                </h4>
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400" id="map-instructions">
+                  Click on smart bins (circles) or trucks (icons) for details.
+                </span>
+              </div>
+              <div id="live-map" class="w-full h-[400px] rounded-2xl border border-slate-200/60 dark:border-slate-800/60 overflow-hidden shadow-inner map-glow-green relative">
+                <!-- Fallback Map Grid / loading indicator -->
+                <div class="absolute inset-0 bg-slate-100 dark:bg-slate-900 flex flex-col items-center justify-center gap-3">
+                  <i data-lucide="loader" class="w-10 h-10 text-emerald-500 animate-spin"></i>
+                  <span class="font-semibold text-slate-500 text-sm">Initializing Cartography...</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dashboard Sidebar (IoT Sensors / Alerts / AI Route Settings) -->
+            <div class="lg:col-span-4 flex flex-col justify-between h-[450px]">
+              <!-- Tabs for Sidebar: Smart Bins Info vs AI Predictive Log -->
+              <div class="flex-1 overflow-hidden flex flex-col">
+                <div class="flex border-b border-slate-200 dark:border-slate-800 mb-4">
+                  <button id="sidebar-tab-sensors" onclick="setSidebarTab('sensors')" class="flex-1 pb-2 font-bold text-xs uppercase tracking-wide border-b-2 border-emerald-500 text-emerald-600 dark:text-emerald-400">
+                    IoT Sensors
+                  </button>
+                  <button id="sidebar-tab-alerts" onclick="setSidebarTab('alerts')" class="flex-1 pb-2 font-bold text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    AI Insights & Alerts
+                  </button>
+                </div>
+
+                <!-- IoT Sensor List Content -->
+                <div id="sidebar-content-sensors" class="flex-1 overflow-y-auto space-y-3 pr-2">
+                  <div class="text-center py-6 text-slate-500 dark:text-slate-400 text-xs">
+                    Loading sensor array...
+                  </div>
+                </div>
+
+                <!-- AI Insights Content -->
+                <div id="sidebar-content-alerts" class="hidden flex-1 overflow-y-auto space-y-3 pr-2">
+                  <!-- AI dynamic recommendations -->
+                  <div class="p-3.5 rounded-xl bg-cyan-50/50 dark:bg-cyan-950/20 border border-cyan-200/50 dark:border-cyan-900/40 text-cyan-800 dark:text-cyan-300 text-xs leading-relaxed space-y-2">
+                    <div class="font-bold flex items-center gap-1.5">
+                      <i data-lucide="sparkles" class="w-4 h-4"></i> AI Recommendation Engine
+                    </div>
+                    <p>Based on today's fill rates, **Sector 3 (Central Park)** is filling 1.8x faster than average. Optimizing Route B to pick up at 02:30 PM is suggested.</p>
+                    <button onclick="applyAIRoute()" id="btn-apply-route" class="mt-2 w-full px-3 py-1.5 rounded-lg bg-cyan-600 text-white font-bold text-[10px] hover:bg-cyan-700 transition-colors uppercase tracking-wider">
+                      Apply Smart Recalculation
+                    </button>
+                  </div>
+                  
+                  <div class="space-y-2" id="alerts-log-container">
+                    <!-- Log entries generated in app.js -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- Footer of Sidebar -->
+              <div class="pt-4 border-t border-slate-200 dark:border-slate-800 mt-2">
+                <div id="admin-controls-panel" class="space-y-3">
+                  <h5 class="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider">Admin Actions</h5>
+                  <div class="flex gap-2">
+                    <button onclick="triggerSimulatedFill()" class="flex-1 px-3 py-2 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center gap-1">
+                      <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Simulate Fill
+                    </button>
+                    <button onclick="triggerDispatchTruck()" class="flex-1 px-3 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 transition-colors flex items-center justify-center gap-1">
+                      <i data-lucide="truck" class="w-3.5 h-3.5"></i> Dispatch Truck
+                    </button>
+                  </div>
+                </div>
+                <div id="citizen-controls-panel" class="hidden text-slate-500 dark:text-slate-400 text-xs italic">
+                  Note: Citizens have read-only access to IoT sensor logs. Switch roles to Admin to simulate sensor actions or dispatch trucks.
+                </div>
+                <div id="operator-controls-panel" class="hidden text-slate-500 dark:text-slate-400 text-xs italic">
+                  Note: Operators see localized maps and assigned routes. Access is restricted.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Carbon Footprint Calculator Tab -->
+        <div id="tab-content-calculator" class="hidden space-y-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Inputs Column -->
+            <div class="lg:col-span-6 space-y-6">
+              <h3 class="font-display font-extrabold text-2xl text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                <i data-lucide="leaf" class="w-6 h-6 text-emerald-500"></i> CO₂ Savings Calculator
+              </h3>
+              <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Estimate the environmental impact of your household or building's waste sorting efforts. See how much carbon you save by diverting plastics, organics, and paper from local landfills.
+              </p>
+
+              <form id="calc-form" onsubmit="calculateFootprint(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Household or Facility Size</label>
+                  <select id="calc-members" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors">
+                    <option value="1">1 Person (Single Resident)</option>
+                    <option value="2">2 - 3 People (Small Family)</option>
+                    <option value="4" selected>4 - 5 People (Medium Household)</option>
+                    <option value="8">6+ People (Large Household / Small Office)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Weekly Garbage Volume (Bags of landfill waste)</label>
+                  <input type="number" id="calc-bags" min="0" max="25" value="3" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors">
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Current Recycling Rate (%)</label>
+                  <div class="flex items-center gap-4">
+                    <input type="range" id="calc-recycling" min="0" max="100" value="40" oninput="document.getElementById('calc-recycling-val').innerText = this.value + '%'" class="w-full accent-emerald-500">
+                    <span id="calc-recycling-val" class="font-display font-extrabold text-lg text-emerald-500 w-12 text-right">40%</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-3 p-4 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <input type="checkbox" id="calc-compost" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 accent-emerald-500">
+                  <label for="calc-compost" class="text-xs font-semibold text-slate-700 dark:text-slate-300">We compost organic food scraps (Reduces methane emissions)</label>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 shadow-md shadow-emerald-500/20 hover:shadow-emerald-500/35 transition-all">
+                  Calculate Savings Metrics
+                </button>
+              </form>
+            </div>
+
+            <!-- Outputs Column -->
+            <div class="lg:col-span-6 flex flex-col justify-center space-y-6 lg:pl-6 lg:border-l border-slate-200 dark:border-slate-800">
+              <div class="text-center p-6 rounded-2xl bg-gradient-to-tr from-emerald-500/5 to-cyan-500/5 border border-slate-200/50 dark:border-slate-800/50">
+                <div class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wide">Your Estimated Annual Carbon Offset</div>
+                <div class="font-display font-black text-5xl sm:text-6xl text-emerald-500 mt-2" id="calc-result-co2">342 kg</div>
+                <div class="text-xs text-slate-500 mt-2">of CO₂ emissions prevented from reaching the atmosphere.</div>
+              </div>
+
+              <!-- Equivalent Stats -->
+              <div class="grid grid-cols-2 gap-4">
+                <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50 flex items-center gap-3">
+                  <div class="p-2.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
+                    <i data-lucide="trees" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">Trees Equivalent</div>
+                    <div class="font-display font-extrabold text-base text-slate-800 dark:text-slate-200" id="calc-result-trees">16 Trees</div>
+                  </div>
+                </div>
+
+                <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50 flex items-center gap-3">
+                  <div class="p-2.5 rounded-lg bg-cyan-100 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400">
+                    <i data-lucide="car" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">Miles Avoided</div>
+                    <div class="font-display font-extrabold text-base text-slate-800 dark:text-slate-200" id="calc-result-miles">848 Miles</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Actionable AI Suggestion -->
+              <div class="p-4 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-900/40 space-y-1">
+                <div class="text-xs font-bold text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i> AI Tip: Double Your Impact
+                </div>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed" id="calc-ai-advice">
+                  Boosting your recycling rate to 60% and initiating food composting could save an extra 250 kg of carbon per year!
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Citizen Reporting Portal Tab -->
+        <div id="tab-content-citizen-portal" class="hidden space-y-8">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Form Column -->
+            <div class="lg:col-span-7 space-y-6">
+              <h3 class="font-display font-extrabold text-2xl text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                <i data-lucide="megaphone" class="w-6 h-6 text-emerald-500"></i> Citizen Reporting Portal
+              </h3>
+              <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Notice an overflowing bin, missed collection, or garbage spill? Snap a photo, drop a pin, and upload a report. Our dispatch unit will update routes instantly.
+              </p>
+
+              <form id="report-form" onsubmit="submitCitizenReport(event)" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Your Name</label>
+                    <input type="text" id="report-name" required placeholder="John Doe" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Category</label>
+                    <select id="report-category" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors">
+                      <option value="overflow">Overflowing Smart Bin</option>
+                      <option value="spill">Garbage Spill / Litter</option>
+                      <option value="damage">Damaged Smart Bin</option>
+                      <option value="missed">Missed Neighborhood Pickup</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Location Coordinates</label>
+                  <div class="flex gap-2">
+                    <input type="text" id="report-coords" readonly value="12.9716, 77.5946" class="flex-1 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 text-slate-500 transition-colors">
+                    <button type="button" onclick="getCurrentCoordinates()" class="px-4 py-3 rounded-xl text-slate-700 dark:text-slate-300 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 transition-colors flex items-center gap-1 font-bold text-xs">
+                      <i data-lucide="navigation" class="w-4 h-4"></i> Get GPS
+                    </button>
+                  </div>
+                  <span class="text-[10px] text-slate-500 mt-1 block">Uses map viewport coordinates by default. Click on map to position pin.</span>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Description</label>
+                  <textarea id="report-desc" required rows="3" placeholder="Explain details about the issue..." class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors"></textarea>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Upload Photo (Simulated)</label>
+                  <div class="border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center cursor-pointer hover:border-emerald-500 transition-colors relative" id="photo-upload-zone">
+                    <input type="file" id="report-photo" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="previewPhotoUpload(event)">
+                    <div id="upload-prompt" class="space-y-2">
+                      <i data-lucide="camera" class="w-8 h-8 text-slate-400 mx-auto"></i>
+                      <div class="text-sm font-semibold text-slate-700 dark:text-slate-300">Click or drag image file here</div>
+                      <div class="text-xs text-slate-500">Supports JPG, PNG up to 5MB</div>
+                    </div>
+                    <div id="upload-preview" class="hidden flex flex-col items-center gap-2">
+                      <img id="img-preview" src="#" alt="Upload Preview" class="max-h-24 rounded-lg border border-slate-200">
+                      <span class="text-xs font-semibold text-emerald-500 flex items-center gap-1"><i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Photo Attached</span>
+                    </div>
+                  </div>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 shadow-md shadow-emerald-500/20 hover:shadow-emerald-500/35 transition-all">
+                  Submit Active Report
+                </button>
+              </form>
+            </div>
+
+            <!-- List Column -->
+            <div class="lg:col-span-5 flex flex-col h-[520px]">
+              <h4 class="font-display font-bold text-lg text-slate-800 dark:text-slate-200 mb-4 flex items-center gap-2">
+                <i data-lucide="clipboard-list" class="w-5 h-5 text-emerald-500"></i> Recent Reports
+              </h4>
+              <div class="flex-1 overflow-y-auto space-y-3 pr-2" id="citizen-reports-list">
+                <!-- Dynamically generated citizen reports -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works Section -->
+  <section id="how-it-works" class="py-24 bg-slate-100/50 dark:bg-slate-900/40 relative z-10 border-y border-slate-200/40 dark:border-slate-800/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center space-y-4 max-w-3xl mx-auto mb-20">
+        <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight">
+          How EcoTrack <span class="gradient-text-green-blue">Optimizes the Cycle</span>
+        </h2>
+        <p class="text-lg text-slate-600 dark:text-slate-400 font-medium">
+          A seamless flow of real-time sensory data and spatial algorithms driving instant carbon reduction.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 relative">
+        <!-- Connecting Line for Desktop -->
+        <div class="hidden md:block absolute top-1/4 left-[10%] right-[10%] h-0.5 border-t-2 border-dashed border-slate-300 dark:border-slate-800 z-0"></div>
+
+        <!-- Step 1 -->
+        <div class="glass-card p-6 rounded-3xl text-center relative z-10 group">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 to-emerald-400 text-white flex items-center justify-center mx-auto mb-6 shadow-md shadow-emerald-500/25 group-hover:-translate-y-1 transition-transform">
+            <i data-lucide="signal" class="w-6 h-6"></i>
+          </div>
+          <div class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2">Step 01</div>
+          <h3 class="font-display font-bold text-lg text-slate-800 dark:text-slate-200 mb-2">IoT Sensor Detection</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+            Autonomous ultrasound sensors measure fill levels and grid temperatures continuously.
+          </p>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="glass-card p-6 rounded-3xl text-center relative z-10 group">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-500 to-cyan-400 text-white flex items-center justify-center mx-auto mb-6 shadow-md shadow-cyan-500/25 group-hover:-translate-y-1 transition-transform">
+            <i data-lucide="cloud-lightning" class="w-6 h-6"></i>
+          </div>
+          <div class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2">Step 02</div>
+          <h3 class="font-display font-bold text-lg text-slate-800 dark:text-slate-200 mb-2">Data Cloud Sync</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+            Data aggregates via cellular network nodes directly into the central telemetry hub.
+          </p>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="glass-card p-6 rounded-3xl text-center relative z-10 group">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-500 to-blue-400 text-white flex items-center justify-center mx-auto mb-6 shadow-md shadow-blue-500/25 group-hover:-translate-y-1 transition-transform">
+            <i data-lucide="brain-circuit" class="w-6 h-6"></i>
+          </div>
+          <div class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2">Step 03</div>
+          <h3 class="font-display font-bold text-lg text-slate-800 dark:text-slate-200 mb-2">AI Route Calculation</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+            Neural models predict which bins require clearing, generating optimized routes.
+          </p>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="glass-card p-6 rounded-3xl text-center relative z-10 group">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-500 to-indigo-400 text-white flex items-center justify-center mx-auto mb-6 shadow-md shadow-indigo-500/25 group-hover:-translate-y-1 transition-transform">
+            <i data-lucide="navigation" class="w-6 h-6"></i>
+          </div>
+          <div class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2">Step 04</div>
+          <h3 class="font-display font-bold text-lg text-slate-800 dark:text-slate-200 mb-2">Real-Time Dispatch</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+            Drivers receive continuous navigation details, bypassing empty or clear collection sectors.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Solutions Section -->
+  <section id="solutions" class="py-24 relative z-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center space-y-4 max-w-3xl mx-auto mb-20">
+        <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight">
+          Tailored to Fit <span class="gradient-text-green-blue">Any Infrastructure</span>
+        </h2>
+        <p class="text-lg text-slate-600 dark:text-slate-400 font-medium">
+          EcoTrack fits into a wide variety of organizational environments and municipal sectors.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+        <!-- Solution 1 -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50 hover:shadow-xl transition-all group">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
+            <i data-lucide="building-2" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2 text-slate-800 dark:text-slate-200">Smart Cities</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+            Integrate sensors into municipal grids, streamlining citizen feedback loops and cutting greenhouse footprints.
+          </p>
+        </div>
+
+        <!-- Solution 2 -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50 hover:shadow-xl transition-all group">
+          <div class="w-10 h-10 rounded-xl bg-cyan-100 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400 flex items-center justify-center mb-4">
+            <i data-lucide="landmark" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2 text-slate-800 dark:text-slate-200">Municipalities</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+            Provide operations managers with unified fleet maps, telemetry, route triggers, and worker verification log templates.
+          </p>
+        </div>
+
+        <!-- Solution 3 -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50 hover:shadow-xl transition-all group">
+          <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-4">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2 text-slate-800 dark:text-slate-200">Hospitals</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+            Monitor hazardous clinical bins with specialized bio-fill meters, guaranteeing safety-compliant immediate clearance.
+          </p>
+        </div>
+
+        <!-- Solution 4 -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50 hover:shadow-xl transition-all group">
+          <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-4">
+            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2 text-slate-800 dark:text-slate-200">Universities</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+            Enhance green campus scores. Deploy bin fill metrics to students and track community recycling indices.
+          </p>
+        </div>
+
+        <!-- Solution 5 -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50 hover:shadow-xl transition-all group">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
+            <i data-lucide="home" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2 text-slate-800 dark:text-slate-200">Residential Areas</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+            Optimize community pickup cycles. Minimize truck exhaust odors and street traffic in high-density sectors.
+          </p>
+        </div>
+
+        <!-- Solution 6 -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50 hover:shadow-xl transition-all group">
+          <div class="w-10 h-10 rounded-xl bg-cyan-100 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400 flex items-center justify-center mb-4">
+            <i data-lucide="factory" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2 text-slate-800 dark:text-slate-200">Industrial Parks</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+            Map heavy solid waste loads. Coordinate logistics with custom scrap and industrial bulk sorting handlers.
+          </p>
+        </div>
+
+        <!-- Solution 7 -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50 hover:shadow-xl transition-all group">
+          <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-4">
+            <i data-lucide="plane" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2 text-slate-800 dark:text-slate-200">Airports</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+            Maintain pristine, high-turnover terminal pathways by triggering sensor clears before overflows disrupt guest views.
+          </p>
+        </div>
+
+        <!-- Solution 8 -->
+        <div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/50 hover:shadow-xl transition-all group">
+          <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-4">
+            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+          </div>
+          <h3 class="font-display font-bold text-lg mb-2 text-slate-800 dark:text-slate-200">Retail & Malls</h3>
+          <p class="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+            Analyze spatial bin generation, mapping optimal high-traffic food-court bin coordinates dynamically.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Analytics Section -->
+  <section id="analytics" class="py-24 bg-slate-100/50 dark:bg-slate-900/40 relative z-10 border-y border-slate-200/40 dark:border-slate-800/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center space-y-4 max-w-3xl mx-auto mb-20">
+        <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight">
+          Visualizing the <span class="gradient-text-green-blue">Efficiency Gains</span>
+        </h2>
+        <p class="text-lg text-slate-600 dark:text-slate-400 font-medium">
+          Review historical metrics tracking solid waste volume, carbon capture progress, and fuel savings over the past quarters.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Chart 1: Solid Waste Collected & Recycling Trends -->
+        <div class="glass-card p-6 rounded-3xl border shadow-md flex flex-col justify-between h-[360px]">
+          <div>
+            <h3 class="font-display font-bold text-lg text-slate-800 dark:text-slate-200 mb-1">Waste & Recycling Index</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Monthly collection vs materials sorting targets (Tons)</p>
+          </div>
+          <div class="flex-1 min-h-[220px]">
+            <canvas id="chart-waste"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Fleet Fuel Savings -->
+        <div class="glass-card p-6 rounded-3xl border shadow-md flex flex-col justify-between h-[360px]">
+          <div>
+            <h3 class="font-display font-bold text-lg text-slate-800 dark:text-slate-200 mb-1">Collection Efficiency</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Fuel consumption reduction compared to traditional routing</p>
+          </div>
+          <div class="flex-1 min-h-[220px]">
+            <canvas id="chart-fuel"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 3: Carbon Offset Summary -->
+        <div class="glass-card p-6 rounded-3xl border shadow-md flex flex-col justify-between h-[360px]">
+          <div>
+            <h3 class="font-display font-bold text-lg text-slate-800 dark:text-slate-200 mb-1">Greenhouse Gas (GHG) Savings</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Annual equivalent CO₂ offset distribution (Metric Tons)</p>
+          </div>
+          <div class="flex-1 min-h-[220px]">
+            <canvas id="chart-carbon"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials Section -->
+  <section id="testimonials" class="py-24 relative z-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center space-y-4 max-w-3xl mx-auto mb-20">
+        <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight">
+          Trusted by <span class="gradient-text-green-blue">Smart City Pioneers</span>
+        </h2>
+        <p class="text-lg text-slate-600 dark:text-slate-400 font-medium">
+          Read success stories from municipal operations executives and sustainability leaders.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Card 1 -->
+        <div class="glass-card p-8 rounded-3xl border relative flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex text-amber-500 gap-1">
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </div>
+            <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed italic">
+              "Integrating EcoTrack's IoT grid completely transformed our city service model. We saved 38% in fuel expenses within four months, and citizen complaint numbers dropped significantly."
+            </p>
+          </div>
+          <div class="flex items-center gap-4 mt-8 pt-6 border-t border-slate-200/50 dark:border-slate-800/50">
+            <div class="w-12 h-12 rounded-full bg-emerald-500/20 flex items-center justify-center font-display font-black text-emerald-600 text-lg">
+              MS
+            </div>
+            <div>
+              <h4 class="font-bold text-sm text-slate-800 dark:text-slate-200">Marcus Sterling</h4>
+              <p class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Commissioner, Metro Sanitation</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="glass-card p-8 rounded-3xl border relative flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex text-amber-500 gap-1">
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </div>
+            <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed italic">
+              "Predictive dispatch maps helped our campus cleanup crews optimize scheduling. Instead of checking bins daily, we clear them exactly when needed. Highly recommended for campuses."
+            </p>
+          </div>
+          <div class="flex items-center gap-4 mt-8 pt-6 border-t border-slate-200/50 dark:border-slate-800/50">
+            <div class="w-12 h-12 rounded-full bg-cyan-500/20 flex items-center justify-center font-display font-black text-cyan-600 text-lg">
+              EV
+            </div>
+            <div>
+              <h4 class="font-bold text-sm text-slate-800 dark:text-slate-200">Dr. Elena Vance</h4>
+              <p class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Sustainability Director, Apex Univ</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="glass-card p-8 rounded-3xl border relative flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex text-amber-500 gap-1">
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            </div>
+            <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed italic">
+              "Deploying hazardous bin sensors within our wards has elevated sanitation confidence levels. Dynamic collection mapping reduced odor levels and ensured bins are never full."
+            </p>
+          </div>
+          <div class="flex items-center gap-4 mt-8 pt-6 border-t border-slate-200/50 dark:border-slate-800/50">
+            <div class="w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center font-display font-black text-blue-600 text-lg">
+              RK
+            </div>
+            <div>
+              <h4 class="font-bold text-sm text-slate-800 dark:text-slate-200">Dr. Rajesh Kumar</h4>
+              <p class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Chief of Operations, City General Hosp</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing Section -->
+  <section id="pricing" class="py-24 bg-slate-100/50 dark:bg-slate-900/40 relative z-10 border-t border-slate-200/40 dark:border-slate-800/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center space-y-4 max-w-3xl mx-auto mb-20">
+        <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight">
+          Flexible Plans for <span class="gradient-text-green-blue">Scale & Scope</span>
+        </h2>
+        <p class="text-lg text-slate-600 dark:text-slate-400 font-medium">
+          Choose a level that matches your logistics density. Upgrade or scale your sensor grid seamlessly.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Plan 1 -->
+        <div class="glass-card p-8 rounded-3xl border flex flex-col justify-between">
+          <div class="space-y-6">
+            <div>
+              <h3 class="font-display font-extrabold text-2xl text-slate-800 dark:text-slate-200">Starter</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">For small campuses or private estates</p>
+            </div>
+            <div class="flex items-baseline">
+              <span class="font-display font-extrabold text-4xl text-slate-800 dark:text-slate-200">$199</span>
+              <span class="text-sm text-slate-500 dark:text-slate-400 ml-1">/ month</span>
+            </div>
+            <ul class="space-y-3.5 text-xs text-slate-600 dark:text-slate-400">
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Up to 50 Smart Bins</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Basic Live Map</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Email Alert Dispatch</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Standard Route Planner</li>
+              <li class="flex items-center gap-2 text-slate-400"><i data-lucide="x" class="w-4 h-4 text-slate-300 dark:text-slate-700"></i> AI Predictions Engine</li>
+            </ul>
+          </div>
+          <a href="#contact" class="mt-8 w-full py-3 rounded-xl border border-slate-200 dark:border-slate-800 text-center font-bold text-sm text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors">
+            Get Started
+          </a>
+        </div>
+
+        <!-- Plan 2 (Popular) -->
+        <div class="glass-card p-8 rounded-3xl border border-emerald-500/50 dark:border-emerald-500/30 relative flex flex-col justify-between glow-green">
+          <div class="absolute top-0 right-1/2 translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white font-bold text-[10px] tracking-wider uppercase px-3 py-1 rounded-full">
+            Most Popular
+          </div>
+          <div class="space-y-6">
+            <div>
+              <h3 class="font-display font-extrabold text-2xl text-slate-800 dark:text-slate-200">Professional</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">For mid-size municipalities & corporations</p>
+            </div>
+            <div class="flex items-baseline">
+              <span class="font-display font-extrabold text-4xl text-slate-800 dark:text-slate-200">$499</span>
+              <span class="text-sm text-slate-500 dark:text-slate-400 ml-1">/ month</span>
+            </div>
+            <ul class="space-y-3.5 text-xs text-slate-600 dark:text-slate-400">
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Up to 250 Smart Bins</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Real-time Fleet Maps</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> SMS & App Notifications</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> AI Route Optimization</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Carbon Footprint Logs</li>
+            </ul>
+          </div>
+          <a href="#contact" class="mt-8 w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-white text-center font-bold text-sm hover:opacity-90 shadow-md shadow-emerald-500/10 transition-all">
+            Start Free Trial
+          </a>
+        </div>
+
+        <!-- Plan 3 -->
+        <div class="glass-card p-8 rounded-3xl border flex flex-col justify-between">
+          <div class="space-y-6">
+            <div>
+              <h3 class="font-display font-extrabold text-2xl text-slate-800 dark:text-slate-200">Enterprise</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">For major smart cities & airports</p>
+            </div>
+            <div class="flex items-baseline">
+              <span class="font-display font-extrabold text-4xl text-slate-800 dark:text-slate-200">Custom</span>
+            </div>
+            <ul class="space-y-3.5 text-xs text-slate-600 dark:text-slate-400">
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Unlimited Smart Bins</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Custom API Integration</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Dedicated Support Rep</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> SLA Guarantee (99.9%)</li>
+              <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-500"></i> Custom Machine Learning Models</li>
+            </ul>
+          </div>
+          <a href="#contact" class="mt-8 w-full py-3 rounded-xl border border-slate-200 dark:border-slate-800 text-center font-bold text-sm text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors">
+            Contact Sales
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact Section -->
+  <section id="contact" class="py-24 relative z-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+        <!-- Contact details -->
+        <div class="lg:col-span-5 space-y-8">
+          <div class="space-y-4">
+            <h2 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight">
+              Get in Touch with <span class="gradient-text-green-blue">Our Team</span>
+            </h2>
+            <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+              Have questions about sensor specifications, deployments, or custom integrations? Contact our systems design desk.
+            </p>
+          </div>
+
+          <div class="space-y-4 text-sm font-semibold">
+            <div class="flex items-center gap-4 text-slate-700 dark:text-slate-300">
+              <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-emerald-500">
+                <i data-lucide="phone" class="w-5 h-5"></i>
+              </div>
+              <span>+1 (800) ECO-TRCK</span>
+            </div>
+
+            <div class="flex items-center gap-4 text-slate-700 dark:text-slate-300">
+              <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-cyan-500">
+                <i data-lucide="mail" class="w-5 h-5"></i>
+              </div>
+              <span>info@ecotrack.io</span>
+            </div>
+
+            <div class="flex items-center gap-4 text-slate-700 dark:text-slate-300">
+              <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-blue-500">
+                <i data-lucide="map-pin" class="w-5 h-5"></i>
+              </div>
+              <span>100 Innovation Way, Silicon Valley, CA 94025</span>
+            </div>
+          </div>
+
+          <!-- Mock map overlay block -->
+          <div class="w-full h-48 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-inner relative group">
+            <iframe 
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d101238.16781223963!2d-122.143849!3d37.4025!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x808fb0299f0c2cf5%3A0xb30e7195c1c85d34!2sSilicon%20Valley%2C%20CA!5e0!3m2!1sen!2sus!4v1700000000000!5m2!1sen!2sus" 
+              class="w-full h-full border-0 grayscale dark:invert dark:opacity-80 group-hover:scale-105 transition-transform duration-700" 
+              allowfullscreen="" 
+              loading="lazy">
+            </iframe>
+          </div>
+        </div>
+
+        <!-- Contact Form -->
+        <div class="lg:col-span-7">
+          <form id="contact-form" onsubmit="submitContactForm(event)" class="glass-card p-8 rounded-3xl border shadow-md space-y-6">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">First Name</label>
+                <input type="text" required class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Last Name</label>
+                <input type="text" required class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Email Address</label>
+              <input type="email" required placeholder="name@company.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Subject</label>
+              <input type="text" required class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2">Message</label>
+              <textarea required rows="4" placeholder="How can EcoTrack help your organization?" class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors"></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-4 rounded-xl text-white font-bold text-sm bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 shadow-md shadow-emerald-500/20 transition-all flex items-center justify-center gap-2">
+              <i data-lucide="send" class="w-4 h-4"></i> Send Message
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 py-16 relative z-10 border-t border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-12 pb-12 border-b border-slate-800">
+        <!-- Brand Info -->
+        <div class="md:col-span-4 space-y-4">
+          <a href="#home" class="flex items-center gap-2">
+            <div class="p-2 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-500">
+              <i data-lucide="recycle" class="w-5 h-5 text-white"></i>
+            </div>
+            <span class="font-display font-extrabold text-xl text-white">EcoTrack</span>
+          </a>
+          <p class="text-xs leading-relaxed max-w-sm text-slate-400">
+            EcoTrack builds standard smart waste systems integrating dynamic IoT sensors, spatial algorithms, and web dashboards for global sustainability.
+          </p>
+          <!-- Social Icons -->
+          <div class="flex gap-4 pt-2">
+            <a href="#" class="hover:text-emerald-400 transition-colors"><i data-lucide="twitter" class="w-4 h-4"></i></a>
+            <a href="#" class="hover:text-emerald-400 transition-colors"><i data-lucide="linkedin" class="w-4 h-4"></i></a>
+            <a href="#" class="hover:text-emerald-400 transition-colors"><i data-lucide="github" class="w-4 h-4"></i></a>
+            <a href="#" class="hover:text-emerald-400 transition-colors"><i data-lucide="youtube" class="w-4 h-4"></i></a>
+          </div>
+        </div>
+
+        <!-- Links Grid -->
+        <div class="md:col-span-2 space-y-3">
+          <h4 class="text-xs font-bold text-white uppercase tracking-wider">Quick Links</h4>
+          <ul class="space-y-2 text-xs">
+            <li><a href="#features" class="hover:text-white transition-colors">Features</a></li>
+            <li><a href="#how-it-works" class="hover:text-white transition-colors">How It Works</a></li>
+            <li><a href="#dashboard-section" class="hover:text-white transition-colors">Live Portal</a></li>
+            <li><a href="#solutions" class="hover:text-white transition-colors">Solutions</a></li>
+            <li><a href="#pricing" class="hover:text-white transition-colors">Pricing Plans</a></li>
+          </ul>
+        </div>
+
+        <div class="md:col-span-2 space-y-3">
+          <h4 class="text-xs font-bold text-white uppercase tracking-wider">Services</h4>
+          <ul class="space-y-2 text-xs">
+            <li><a href="#" class="hover:text-white transition-colors">Smart Bins</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Route Pathfinding</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">CO₂ Tracking</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Citizen App</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Analytics Desk</a></li>
+          </ul>
+        </div>
+
+        <!-- Newsletter -->
+        <div class="md:col-span-4 space-y-4">
+          <h4 class="text-xs font-bold text-white uppercase tracking-wider">Subscribe to Newsletter</h4>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Get the latest smart city updates, sensor releases, and sustainability insights sent directly to your inbox.
+          </p>
+          <form onsubmit="submitNewsletter(event)" class="flex gap-2">
+            <input type="email" required placeholder="email@domain.com" class="flex-1 px-4 py-2.5 rounded-lg border border-slate-800 bg-slate-950 text-white text-xs transition-all focus:border-emerald-500">
+            <button type="submit" class="px-4 py-2.5 rounded-lg bg-gradient-to-r from-emerald-500 to-cyan-500 text-white font-bold text-xs hover:opacity-90 transition-opacity">
+              Subscribe
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Footer Bottom -->
+      <div class="flex flex-col sm:flex-row items-center justify-between pt-8 text-xs text-slate-500">
+        <span>© 2026 EcoTrack Inc. All rights reserved.</span>
+        <div class="flex gap-6 mt-4 sm:mt-0">
+          <a href="#" class="hover:text-slate-300">Privacy Policy</a>
+          <a href="#" class="hover:text-slate-300">Terms of Service</a>
+          <a href="#" class="hover:text-slate-300">SLA Agreement</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-6 left-6 z-50 flex flex-col gap-3 pointer-events-none max-w-sm w-full"></div>
+
+  <!-- AI Chatbot Expandable Widget -->
+  <div id="chatbot-widget" class="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <!-- Chat Window Container -->
+    <div id="chat-window" class="hidden w-[350px] h-[480px] rounded-3xl bg-white/95 dark:bg-slate-900/95 border border-slate-200/50 dark:border-slate-800/50 backdrop-blur-xl shadow-2xl flex flex-col mb-4 overflow-hidden animate-float">
+      <!-- Chat Header -->
+      <div class="p-4 bg-gradient-to-r from-emerald-500 to-cyan-500 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="p-1.5 rounded-lg bg-white/20">
+            <i data-lucide="bot" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <h4 class="font-display font-bold text-sm">EcoTrack AI</h4>
+            <span class="text-[10px] text-emerald-100 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-ping"></span> Active Assistant</span>
+          </div>
+        </div>
+        <button onclick="toggleChatWindow()" class="p-1 rounded-lg hover:bg-white/10 transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Chat History -->
+      <div id="chat-history" class="flex-1 p-4 overflow-y-auto space-y-4 text-xs">
+        <!-- Message bubbles dynamically injected -->
+      </div>
+
+      <!-- Chat Quick Suggestions -->
+      <div class="px-4 py-2 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-100 dark:border-slate-900 flex gap-2 overflow-x-auto whitespace-nowrap scrollbar-none">
+        <button onclick="sendQuickMessage('How does EcoTrack work?')" class="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[10px] font-semibold text-slate-700 dark:text-slate-300 hover:border-emerald-500 transition-colors">
+          How it works?
+        </button>
+        <button onclick="sendQuickMessage('Show recycling recommendations')" class="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[10px] font-semibold text-slate-700 dark:text-slate-300 hover:border-emerald-500 transition-colors">
+          Recycling Tips
+        </button>
+        <button onclick="sendQuickMessage('How do sensors track fill levels?')" class="px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[10px] font-semibold text-slate-700 dark:text-slate-300 hover:border-emerald-500 transition-colors">
+          Fill sensors?
+        </button>
+      </div>
+
+      <!-- Chat Input -->
+      <form id="chat-form" onsubmit="submitChatMessage(event)" class="p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex gap-2">
+        <input type="text" id="chat-input" required placeholder="Ask about waste sorting or sensors..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-xs transition-all focus:border-emerald-500">
+        <button type="submit" class="p-2.5 rounded-xl text-white bg-gradient-to-r from-emerald-500 to-cyan-500 hover:opacity-95 transition-opacity flex items-center justify-center">
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+
+    <!-- Toggle Button -->
+    <button onclick="toggleChatWindow()" class="p-4 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-600 hover:to-cyan-600 text-white shadow-xl shadow-cyan-500/25 hover:shadow-cyan-500/40 transition-all hover:scale-105 relative group">
+      <i data-lucide="message-square-text" class="w-6 h-6"></i>
+      <!-- Unread indicator bubble -->
+      <span class="absolute top-0 right-0 w-3 h-3 rounded-full bg-rose-500 border-2 border-white animate-pulse"></span>
+    </button>
+  </div>
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Platform Engine Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
